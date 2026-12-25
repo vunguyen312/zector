@@ -11,9 +11,10 @@ export default class FileHandler {
         if (!result || result.canceled) return null;
 
         const [filePath] = result.filePaths;
-        const content = fs.readFileSync(filePath, 'utf-8')
-                          .replace(/\r/g, '');
-        return { path: filePath, content: content };
+        const rawContent = fs.readFileSync(filePath, 'utf-8');
+        const lineEnding = rawContent.match(/\r\n|\r|\n/)?.[0] ?? '\n';
+        const content = rawContent.replace(/\r\n?/g, '\n');
+        return { path: filePath, content: content, lineEnding: lineEnding };
     }
 
     static async createFileDialog(fileData: FileData): Promise<FileData | null> {
@@ -23,9 +24,19 @@ export default class FileHandler {
 
         if (!result || result.canceled) return null;
 
-        const { filePath } = result;
-        fs.writeFile(filePath, fileData.content, (err) => console.error(err));
-        return { path: filePath, content: fileData.content };
+        return FileHandler.writeFile(result.filePath, fileData);
+    }
+
+    private static async writeFile(path: string, 
+                                   fileData: FileData): Promise<FileData | null> {
+        const { content, lineEnding } = fileData;
+        try {
+            await fs.promises.writeFile(path, content.replace(/\n/g, lineEnding));
+        } catch (err) {
+            dialog.showErrorBox('Failed to save file', String(err));
+            return null;
+        }
+        return { path: path, content: content, lineEnding: lineEnding };
     }
 
     static async verifyFile(fileData: FileData): Promise<boolean> {
@@ -34,11 +45,10 @@ export default class FileHandler {
         return fs.existsSync(path);
     }
 
-    static async saveFile(fileData: FileData): Promise<void> {
-        console.log("Successfully saved file data");
-        const { path, content } = fileData;
-        if (!path) return;
+    static async saveFile(fileData: FileData): Promise<FileData | null> {
+        const { path } = fileData;
+        if (!path) return FileHandler.createFileDialog(fileData);
         //TODO: Add error catch if file location differs from one saved
-        fs.writeFile(path, content, (err) => console.log(err));
+        return FileHandler.writeFile(path, fileData);
     }
 }

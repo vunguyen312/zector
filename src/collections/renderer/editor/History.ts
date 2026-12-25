@@ -62,7 +62,7 @@ class CommandObject {
             return true;
         }
 
-        if (!isContiguousInsert) {
+        if (cmdInstruction === 'delete' || !isContiguousInsert) {
             return false;
         }
 
@@ -118,6 +118,11 @@ class CommandObjectRingBuffer {
         return this.length;
     }
 
+    public clear(): void {
+        this.head = 0;
+        this.length = 0;
+    }
+
     public peek(): CommandObject {
         if (this.buffer.length <= 0) {
             throw new Error("No command objects in ring buffer to peek at");
@@ -141,6 +146,7 @@ export default class History {
     public recordAction(instruction: Instruction, 
                         insertPos: number, data: string): void {
         const cmdObj = new CommandObject(instruction, insertPos, data);
+        this.redoStack.clear();
         const undoStackLength = this.undoStack.getLength();
         if (undoStackLength <= 0) {
             this.undoStack.push(cmdObj);
@@ -174,5 +180,10 @@ export default class History {
         const topRedoAction = this.redoStack.pop();
         topRedoAction.redo(gapBuffer);
         this.undoStack.push(topRedoAction);
+    }
+
+    public clear(): void {
+        this.undoStack.clear();
+        this.redoStack.clear();
     }
 }

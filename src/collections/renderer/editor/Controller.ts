@@ -40,7 +40,8 @@ export default class Controller {
         e.preventDefault();
         //Cursor pos refers to GapBuffer's gap
         const cursorPos = this.gapBuffer.getGapLeft();
-        const isShortcut = e.ctrlKey || e.metaKey;
+        const isShortcut = (e.ctrlKey || e.metaKey) &&
+            !e.getModifierState('AltGraph');
         const shouldSyncLineNumbers = isShortcut &&
             (e.key === "y" || e.key === "z");
 
@@ -82,7 +83,7 @@ export default class Controller {
                 }
                 break;
             default:
-                if(e.key.length !== 1) return;
+                if(e.key.length !== 1 || isShortcut) return;
                 this.handleInput(cursorPos, this.gapBuffer, e);
                 break;
         }
@@ -305,6 +306,10 @@ export default class Controller {
 
     handleRedo(gapBuffer: GapBuffer): void {
         this.history.redo(gapBuffer);
+    }
+
+    clearHistory(): void {
+        this.history.clear();
     }
 }
 

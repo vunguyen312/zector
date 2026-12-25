@@ -16,6 +16,7 @@ export default class Editor {
     private output: HTMLDivElement;
     private controller: Controller;
     public filePath: string | null;
+    private lineEnding: string;
 
     constructor(text: HTMLTextAreaElement, lineNumbers: HTMLDivElement, 
                 stats: Stats) {
@@ -27,6 +28,7 @@ export default class Editor {
         this.lineCount = 1;
         this.controller = new Controller(this, this.gapBuffer);
         this.filePath = '';
+        this.lineEnding = '\n';
 
         //Stats
 
@@ -41,6 +43,7 @@ export default class Editor {
 
     public init(): void {
         this.updateEditorText(true);
+        this.setEventListeners();
         this.controller.init(this.text);
     }
 
@@ -105,7 +108,7 @@ export default class Editor {
     }
 
     tokenize(text: HTMLTextAreaElement): string[] {
-        const regex = /(\bconst\b|\blet\b|\bvar\b|\bif\b|\belse\b|\bfor\b|\bwhile\b|\bfunction\b|\breturn\b|\bclass\b|\bimport\b|\bexport\b|\basync\b|\bawait\b|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b\d+(\.\d+)?\b|\/\/.*?$|\/\*[\s\S]*?\*\/|[()[\]{}]|[+\-*/%=&|^~<>!;.]=?|&&|\|\|)/gm;
+        const regex = /(\bconst\b|\blet\b|\bvar\b|\bif\b|\belse\b|\bfor\b|\bwhile\b|\bfunction\b|\breturn\b|\bclass\b|\bimport\b|\bexport\b|\basync\b|\bawait\b|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b\d+(?:\.\d+)?\b|\/\/.*?$|\/\*[\s\S]*?\*\/|[()[\]{}]|[+\-*/%=&|^~<>!;.]=?|&&|\|\|)/gm;
         //Split JavaScript keywords into tokens.
         //TODO: Get this from JSON so other languages can be supported.
         return text.value.split(regex)
@@ -257,10 +260,16 @@ export default class Editor {
         this.highlight(this.text, this.output);
     }
 
-    loadFileContent(fileData: FileData): void {
-        this.filePath = fileData.path;
+    setFilePath = (path: string | null): void => {
+        this.filePath = path;
         this.title.textContent = `Zector Editor - ${this.filePath}`;
+    }
+
+    loadFileContent(fileData: FileData): void {
+        this.setFilePath(fileData.path);
+        this.lineEnding = fileData.lineEnding;
         
+        this.controller.clearHistory();
         this.gapBuffer.loadText(fileData.content);
         this.updateEditorText(true);
         
@@ -270,7 +279,8 @@ export default class Editor {
     getFileData = (): FileData => {
         const fileData = {
             path: this.filePath,
-            content: this.text.value
+            content: this.text.value,
+            lineEnding: this.lineEnding
         };
 
         return fileData;

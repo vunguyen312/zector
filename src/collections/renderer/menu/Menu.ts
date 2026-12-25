@@ -6,11 +6,13 @@ import type FileData from '../../../shared/fileData';
 
 type LoadFileContent = (fileData: FileData) => void;
 type GetFileData = () => FileData;
+type SetFilePath = (path: string | null) => void;
 type MenuAction = () => void | Promise<void>;
 
 export default class Menu {
     private loadFileContent: LoadFileContent;
     private getFileData: GetFileData;
+    private setFilePath: SetFilePath;
     private navButtons: HTMLCollectionOf<Element>;
     private activeMenu: MenuSectionId | '';
     private sectionDivs: Map<MenuSectionId, HTMLDivElement>;
@@ -26,10 +28,12 @@ export default class Menu {
 
     //i could lowkey put this all into one giant object and build it from there
     //  kinda like the old menu but like thats tomorrows problem
-    constructor(loadFileContent: LoadFileContent, getFileData: GetFileData) {
+    constructor(loadFileContent: LoadFileContent, getFileData: GetFileData,
+                setFilePath: SetFilePath) {
         this.activeMenu = '';
         this.loadFileContent = loadFileContent;
         this.getFileData = getFileData;
+        this.setFilePath = setFilePath;
         this.navButtons = document.getElementsByClassName('nav-button');
         this.sectionDivs = this.createSectionDivs();
         this.menuSections = MenuDefinition.create();
@@ -126,13 +130,14 @@ export default class Menu {
 
     async saveFile(): Promise<void> {
         const fileData = this.getFileData();
-        await window.electron.saveFile(fileData);
+        const result = await window.electron.saveFile(fileData);
+        if (result) this.setFilePath(result.path);
     }
 
-    //TODO: change file path in editor
     async saveFileAs(): Promise<void> {
         const fileData = this.getFileData();
-        await window.electron.saveFileAs(fileData);
+        const result = await window.electron.saveFileAs(fileData);
+        if (result) this.setFilePath(result.path);
     }
 
     newWindow(): void {

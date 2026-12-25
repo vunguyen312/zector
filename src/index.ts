@@ -34,7 +34,11 @@ class App {
     //IPC
     private readonly handlerMap: Record<string, IpcHandler> = {
         'create-new-file': () => 
-            FileHandler.createFileDialog({ path: null, content: '' }),
+            FileHandler.createFileDialog({ 
+                path: null, 
+                content: '', 
+                lineEnding: '\n' 
+            }),
         'new-window': () => this.createWindow(),
         'open-file': FileHandler.openFileMenu,
         'save-file': (_e, fileData: FileData) => 
@@ -84,7 +88,7 @@ class App {
         
         mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
         
-        mainWindow.webContents.openDevTools();
+        if (!app.isPackaged) mainWindow.webContents.openDevTools();
     }
 
     // Quit when all windows are closed, except on macOS. There, it's common

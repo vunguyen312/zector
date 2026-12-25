@@ -28,7 +28,8 @@ export default class Renderer {
                                  this.statTrackers)];
         this.menu = new Menu((fileData: FileData) => 
                                 this.editors[0].loadFileContent(fileData),
-                             this.editors[0].getFileData);
+                             this.editors[0].getFileData,
+                             this.editors[0].setFilePath);
     }
 }
 
